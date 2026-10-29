@@ -118,6 +118,8 @@ ${JSON.stringify(payload)}`
     maxOutputTokens: 4096
   })
 
+  console.info('[shopping/enrich] routed model:', result.providerMetadata?.cloudflare?.model ?? 'unknown')
+
   const json = extractJsonObject(result.text || '')
   const parsed = enrichmentSchema.parse(json)
   return mergeEnrichment(amalgamated, parsed)

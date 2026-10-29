@@ -73,6 +73,8 @@ export async function createHumphryChatResponse(
     maxOutputTokens: 4096
   })
 
+  console.info('[humphry/chat] routed model:', result.providerMetadata?.cloudflare?.model ?? 'unknown')
+
   const assistantParts: UIMessage['parts'] = []
 
   for (const step of result.steps) {
