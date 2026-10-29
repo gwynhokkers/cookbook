@@ -19,7 +19,9 @@ export interface WorkersAi {
 
 type CloudflareWorkerEnv = Record<string, string | undefined>
 
-type AiBinding = { run: AIClient['run'] }
+type AiBinding = {
+  run: (model: string, options: Record<string, unknown>, runOptions?: { gateway?: { id: string } }) => Promise<unknown>
+}
 
 /** Minimal Workers AI binding shape (Cloudflare `Ai` binding). */
 type WorkersAiBinding = AiBinding & Record<string, unknown>
@@ -119,11 +121,11 @@ function resolveAiBinding(event?: H3Event | AiEventLike): WorkersAiBinding | und
   return (process.env as { AI?: WorkersAiBinding }).AI
 }
 
-function wrapBindingClient(binding: AiBinding): AIClient {
-  return {
-    run: (model, options) => binding.run(model, options),
-    runTextModel: (model, options) => binding.run(model, options)
-  }
+function wrapBindingClient(binding: AiBinding, gatewayId?: string): AIClient {
+  const run: AIClient['run'] = gatewayId
+    ? (model, options) => binding.run(model, options, { gateway: { id: gatewayId } })
+    : (model, options) => binding.run(model, options)
+  return { run, runTextModel: run }
 }
 
 function throwGatewayHttpError(response: Response, errorText: string, gatewayAuthToken?: string) {
@@ -263,12 +265,12 @@ function createGatewayAIClient(
 
 async function createExtractionClient(event?: H3Event | AiEventLike): Promise<AIClient> {
   // Prefer binding (Extraction's historical order), then gateway REST.
+  const { accountId, apiToken, gatewayId, gatewayAuthToken } = resolveCredentials(event)
+
   const binding = resolveAiBinding(event)
   if (binding) {
-    return wrapBindingClient(binding)
+    return wrapBindingClient(binding, gatewayId)
   }
-
-  const { accountId, apiToken, gatewayId, gatewayAuthToken } = resolveCredentials(event)
 
   if (accountId && apiToken) {
     if (!gatewayId) {

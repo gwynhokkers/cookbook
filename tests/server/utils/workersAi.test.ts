@@ -73,3 +73,28 @@ describe('getWorkersAi().languageModel', () => {
     expect(createAI).not.toHaveBeenCalled()
   })
 })
+
+describe('getWorkersAi().client', () => {
+  it('routes binding runs through AI Gateway when a gateway id is configured', async () => {
+    const binding = { run: vi.fn(async () => ({ response: 'ok' })) }
+
+    const client = await getWorkersAi(eventWith({
+      AI: binding,
+      NUXT_HUB_CLOUDFLARE_GATEWAY_ID: 'cookbook'
+    })).client()
+    await client.run('@cf/vision', { prompt: 'a' })
+    await client.runTextModel('@cf/text', { prompt: 'b' })
+
+    expect(binding.run).toHaveBeenNthCalledWith(1, '@cf/vision', { prompt: 'a' }, { gateway: { id: 'cookbook' } })
+    expect(binding.run).toHaveBeenNthCalledWith(2, '@cf/text', { prompt: 'b' }, { gateway: { id: 'cookbook' } })
+  })
+
+  it('calls the binding without gateway options when no gateway id is configured', async () => {
+    const binding = { run: vi.fn(async () => ({ response: 'ok' })) }
+
+    const client = await getWorkersAi(eventWith({ AI: binding })).client()
+    await client.run('@cf/vision', { prompt: 'a' })
+
+    expect(binding.run).toHaveBeenCalledWith('@cf/vision', { prompt: 'a' })
+  })
+})
