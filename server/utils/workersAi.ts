@@ -1,5 +1,5 @@
-import type { H3Event } from 'h3'
-import { createWorkersAI } from 'workers-ai-provider'
+import { createError, type H3Event } from 'h3'
+import { createAI, type AISettings } from 'agents/models/ai-sdk'
 
 /**
  * Workers AI port: one credential/binding seam, two capabilities.
@@ -14,7 +14,7 @@ export interface AIClient {
 
 export interface WorkersAi {
   client: () => Promise<AIClient>
-  languageModel: (modelId: string) => ReturnType<ReturnType<typeof createWorkersAI>>
+  languageModel: (modelId: string) => ReturnType<ReturnType<typeof createAI>>
 }
 
 type CloudflareWorkerEnv = Record<string, string | undefined>
@@ -23,6 +23,8 @@ type AiBinding = { run: AIClient['run'] }
 
 /** Minimal Workers AI binding shape (Cloudflare `Ai` binding). */
 type WorkersAiBinding = AiBinding & Record<string, unknown>
+
+type CloudflareAiBinding = Extract<AISettings, { binding: unknown }>['binding']
 
 type AiEventLike = {
   context?: { cloudflare?: { env?: CloudflareWorkerEnv & { AI?: WorkersAiBinding } } }
@@ -259,28 +261,6 @@ function createGatewayAIClient(
   }
 }
 
-function wrapBindingRun(binding: WorkersAiBinding, transport: 'rest' | 'binding'): WorkersAiBinding {
-  const originalRun = (binding.run as (...args: unknown[]) => Promise<unknown>).bind(binding)
-
-  return {
-    ...binding,
-    run: (async (...args: unknown[]) => {
-      const result = await originalRun(...args)
-
-      if (result == null) {
-        throw createError({
-          statusCode: 502,
-          statusMessage: transport === 'rest'
-            ? 'Workers AI REST returned an empty response. Verify NUXT_HUB_CLOUDFLARE_ACCOUNT_ID and NUXT_HUB_CLOUDFLARE_API_TOKEN are set as Production secrets with Workers AI Read permission.'
-            : 'Workers AI binding returned an empty response.'
-        })
-      }
-
-      return result
-    }) as WorkersAiBinding['run']
-  }
-}
-
 async function createExtractionClient(event?: H3Event | AiEventLike): Promise<AIClient> {
   // Prefer binding (Extraction's historical order), then gateway REST.
   const binding = resolveAiBinding(event)
@@ -319,25 +299,16 @@ async function createExtractionClient(event?: H3Event | AiEventLike): Promise<AI
 function createLanguageModel(event: H3Event | AiEventLike | undefined, modelId: string) {
   // Prefer explicit REST credentials (Humphry's historical order), then binding.
   const { accountId, apiToken, gatewayId } = resolveCredentials(event)
-  const gateway = gatewayId ? { id: gatewayId } : undefined
+  const gatewaySettings = gatewayId ? { id: gatewayId } : {}
 
   if (accountId && apiToken) {
-    const workersai = createWorkersAI({
-      accountId,
-      apiKey: apiToken,
-      gateway
-    })
-    return workersai(modelId)
+    return createAI({ accountId, apiToken, ...gatewaySettings }).languageModel(modelId)
   }
 
   const binding = resolveAiBinding(event)
   if (binding) {
-    const workersai = createWorkersAI({
-      // workers-ai-provider expects the Cloudflare Ai binding; our minimal shape is compatible at runtime.
-      binding: wrapBindingRun(binding, 'binding') as never,
-      gateway
-    })
-    return workersai(modelId)
+    // createAI needs the real binding (fetch, aiGatewayLogId), so it must not be wrapped.
+    return createAI({ binding: binding as unknown as CloudflareAiBinding, ...gatewaySettings }).languageModel(modelId)
   }
 
   throw createError({
