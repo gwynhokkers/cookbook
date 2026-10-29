@@ -46,10 +46,9 @@ export function getExtractionConfig(event?: { context?: unknown }): ExtractionCo
   const pipeline = String(config.extractionPipeline || 'two-stage').toLowerCase()
   return {
     useTwoStage: pipeline === 'two-stage',
-    ocrModel: String(config.extractionOcrModel || '@cf/google/gemma-3-12b-it'),
-    structureModel: String(
-      config.extractionStructureModel || '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
-    )
+    ocrModel: String(config.extractionOcrModel),
+    structureModel: String(config.extractionStructureModel),
+    visionModel: String(config.extractionVisionModel)
   }
 }
 
@@ -343,7 +342,7 @@ async function extractRecipeFromRegionImagesLegacy(
   methodMime?: string
 ): Promise<ExtractedRecipe> {
   const ai = await getWorkersAi(event).client()
-  const visionModel = '@cf/meta/llama-3.2-11b-vision-instruct'
+  const { visionModel } = getExtractionConfig(event)
   const titleMimeNorm = normalizeImageMimeType(titleMime)
   const ingredientsMimeNorm = normalizeImageMimeType(ingredientsMime)
   const methodMimeNorm = normalizeImageMimeType(methodMime)
@@ -481,7 +480,7 @@ async function extractRecipeFromImageLegacy(
   const ai = await getWorkersAi(event).client()
   const normalizedMimeType = normalizeImageMimeType(imageMimeType)
   const imageDataUrl = `data:${normalizedMimeType};base64,${imageBase64}`
-  const visionModel = '@cf/meta/llama-3.2-11b-vision-instruct'
+  const { visionModel } = getExtractionConfig(event)
 
   const transcriptionPrompt = `You are an OCR recipe transcription assistant for cookbook pages.
 Return ONLY one JSON object matching the schema — no markdown, no commentary, no text outside the JSON.

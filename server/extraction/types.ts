@@ -34,6 +34,8 @@ export interface ExtractionConfig {
   useTwoStage: boolean
   ocrModel: string
   structureModel: string
+  /** Legacy pipeline: single vision model that returns recipe JSON directly. */
+  visionModel: string
 }
 
 export const EXTRACTION_SEED = 424242
