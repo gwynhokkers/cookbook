@@ -150,8 +150,8 @@ async function main() {
       steps: structured.steps,
       ingredients: structured.ingredients.map((ing) => ({
         ingredientName: ing.ingredientName,
-        amount: ing.amount || '1',
-        unit: ing.unit || 'pieces',
+        amount: ing.amount || '',
+        unit: ing.unit || '',
         notes: ing.notes || null
       }))
     })

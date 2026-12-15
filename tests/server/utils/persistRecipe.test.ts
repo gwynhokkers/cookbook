@@ -19,7 +19,7 @@ describe('normalizePersistSteps', () => {
 })
 
 describe('normalizePersistIngredients', () => {
-  it('drops empty names, defaults amount/unit, preserves order index', () => {
+  it('drops empty names, keeps blank amount/unit, preserves order index', () => {
     expect(normalizePersistIngredients([
       { ingredientName: '  salt  ', amount: '', unit: '' },
       { ingredientName: '' },
@@ -27,8 +27,8 @@ describe('normalizePersistIngredients', () => {
     ])).toEqual([
       {
         ingredientName: 'salt',
-        amount: '1',
-        unit: 'pieces',
+        amount: '',
+        unit: '',
         notes: null,
         ingredientId: undefined,
         spoonacularIngredientId: undefined,

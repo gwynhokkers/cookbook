@@ -51,7 +51,7 @@
             class="text-xs text-muted"
           >
             <span class="text-highlighted">
-              {{ ing.ingredientName }} ({{ ing.amount }}{{ ing.unit }})
+              {{ ing.ingredientName }}<template v-if="ing.amount"> ({{ ing.amount }}{{ ing.unit }})</template>
             </span>
             <span class="block">
               {{ formatNutrient(ing.nutrition.energyKcal, "kcal") }},
