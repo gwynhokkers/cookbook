@@ -196,4 +196,34 @@ describe('amalgamateContributions', () => {
     })
     expect(result[0]!.contributions).toHaveLength(2)
   })
+
+  const salt = {
+    recipeId: 'r1',
+    title: 'Ceviche',
+    amount: '',
+    unit: '',
+    notes: 'to taste',
+    ingredientId: 'salt-1',
+    ingredientName: 'salt'
+  }
+
+  it('shows no quantity, and asks for no review, when every amount is blank', () => {
+    const [item] = amalgamateContributions([salt, { ...salt, recipeId: 'r2' }])
+
+    expect(item).toMatchObject({
+      name: 'salt',
+      totalAmount: '',
+      displayAmount: '',
+      needsReview: false
+    })
+  })
+
+  it('does not count a blank amount as zero alongside a measured one', () => {
+    const [item] = amalgamateContributions([
+      salt,
+      { ...salt, recipeId: 'r2', amount: '5', unit: 'grams', notes: null }
+    ])
+
+    expect(item).toMatchObject({ totalAmount: '5', totalUnit: 'grams', needsReview: true })
+  })
 })

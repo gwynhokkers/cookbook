@@ -109,7 +109,10 @@ const grouped = computed(() => {
             From:
             {{
               item.contributions
-                .map(c => `${c.title} (${c.amount} ${c.unit})`.trim())
+                .map(c => {
+                  const quantity = [c.amount, c.unit].filter(Boolean).join(' ')
+                  return quantity ? `${c.title} (${quantity})` : c.title
+                })
                 .join(' · ')
             }}
           </p>

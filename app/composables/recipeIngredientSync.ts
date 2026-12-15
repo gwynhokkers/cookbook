@@ -1,5 +1,4 @@
 import {
-  isCountUnit,
   normalizeParsedIngredient,
   type ParsedSpoonacularIngredient
 } from '~~/shared/utils/formatIngredient'
@@ -16,15 +15,11 @@ export interface FormIngredient {
 }
 
 /**
- * Keep only rows that are worth saving: a name, an amount, and a unit (the count sentinel
- * counts as a valid unit so "1 lemon" rows aren't dropped).
+ * Keep every row with a name. Amount and unit may be blank ("salt, to taste"), and saving
+ * replaces all of a recipe's ingredients, so dropping such a row would delete it.
  */
 export function selectValidIngredients(ingredients: FormIngredient[]): FormIngredient[] {
-  return (ingredients || []).filter(ing =>
-    Boolean(ing?.ingredientName?.trim())
-    && Boolean(String(ing?.amount ?? '').trim())
-    && Boolean(ing?.unit || isCountUnit(ing?.unit))
-  )
+  return (ingredients || []).filter(ing => Boolean(ing?.ingredientName?.trim()))
 }
 
 /**

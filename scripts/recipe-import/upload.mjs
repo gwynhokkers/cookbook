@@ -181,9 +181,14 @@ async function main() {
         continue
       }
 
-      const status = data.skipped ? 'skipped' : 'created'
+      const status = data.ingredientMismatch ? 'mismatch' : data.skipped ? 'skipped' : 'created'
       results.push({ file, title, status, id: data.id })
-      console.log(`  ${status} ${file} -> ${data.id || ''}`)
+      if (data.ingredientMismatch) {
+        results.at(-1).data = data
+        console.error(`  MISMATCH ${file} -> ${data.id}: already imported with ${data.ingredientCount} ingredient(s), file has ${data.expectedIngredientCount}. Nothing was changed.`)
+      } else {
+        console.log(`  ${status} ${file} -> ${data.id || ''}`)
+      }
     } catch (err) {
       results.push({ file, title, status: 'error', error: String(err?.message || err) })
       console.error(`  FAIL ${file}: ${err?.message || err}`)
@@ -199,7 +204,9 @@ async function main() {
   const created = results.filter((r) => r.status === 'created').length
   const skipped = results.filter((r) => r.status === 'skipped').length
   const failed = results.filter((r) => r.status === 'error').length
-  console.log(`Done. created=${created} skipped=${skipped} failed=${failed} log=${logPath}`)
+  const mismatched = results.filter((r) => r.status === 'mismatch').length
+  console.log(`Done. created=${created} skipped=${skipped} mismatch=${mismatched} failed=${failed} log=${logPath}`)
+  if (mismatched > 0) process.exitCode = 1
 }
 
 main().catch((err) => {

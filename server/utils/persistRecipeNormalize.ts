@@ -42,7 +42,7 @@ function normalizeSpoonacularId(
   return String(value)
 }
 
-/** Pure: normalize ingredient rows; drop empty names; default amount/unit. */
+/** Pure: normalize ingredient rows; drop empty names; keep blank amount/unit blank. */
 export function normalizePersistIngredients(
   ingredients: PersistIngredientInput[] | undefined
 ): NormalizedPersistIngredient[] {
@@ -55,8 +55,8 @@ export function normalizePersistIngredients(
     const spoonacularIngredientId = normalizeSpoonacularId(row?.spoonacularIngredientId)
     out.push({
       ingredientName,
-      amount: String(row?.amount ?? '').trim() || '1',
-      unit: String(row?.unit ?? '').trim() || 'pieces',
+      amount: String(row?.amount ?? '').trim(),
+      unit: String(row?.unit ?? '').trim(),
       notes: row?.notes ? String(row.notes).trim() : null,
       ingredientId: row?.ingredientId ? String(row.ingredientId).trim() : undefined,
       spoonacularIngredientId,

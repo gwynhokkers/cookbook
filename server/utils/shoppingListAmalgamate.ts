@@ -14,7 +14,9 @@ export type RawContribution = ShoppingListContribution & {
 }
 
 function parseNumericAmount(amount: string): number | null {
-  const value = Number(String(amount).trim())
+  const text = String(amount).trim()
+  if (!text) return null
+  const value = Number(text)
   return Number.isFinite(value) ? value : null
 }
 
@@ -77,7 +79,9 @@ function mergeGroup(rows: RawContribution[]): AmalgamatedIngredient {
   const nonNumeric = rows.filter(row => parseNumericAmount(row.amount) === null)
 
   if (!numericRows.length) {
-    const displayParts = contributions.map(c =>
+    // Rows with no quantity at all ("salt, to taste") have nothing to show or review.
+    const quantified = contributions.filter(c => c.amount || c.unit)
+    const displayParts = quantified.map(c =>
       formatIngredientLine({
         amount: c.amount,
         unit: c.unit,
@@ -90,8 +94,8 @@ function mergeGroup(rows: RawContribution[]): AmalgamatedIngredient {
       name,
       totalAmount: '',
       totalUnit: '',
-      displayAmount: displayParts.filter(Boolean).join(' + ') || name,
-      needsReview: true,
+      displayAmount: displayParts.filter(Boolean).join(' + '),
+      needsReview: quantified.length > 0,
       contributions
     }
   }

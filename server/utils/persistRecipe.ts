@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import type { BatchItem } from 'drizzle-orm/batch'
 import { nanoid } from 'nanoid'
 import { db, schema } from '../db'
 import { toRecipeTitleCase } from '~~/shared/utils/recipeTitle'
@@ -102,6 +103,8 @@ export type PersistRecipeCreateResult = {
   sourceUrl: string | null
   visibility: 'public' | 'private'
   ingredientCount: number
+  /** Skipped duplicates only: how many ingredients this request would have saved. */
+  expectedIngredientCount?: number
   stepCount: number
   linked?: PersistLinkedIngredient[]
   recipe?: PersistRecipeRow
@@ -127,9 +130,22 @@ function normalizePersistSourceUrl(value: string | null | undefined): string | n
   }
 }
 
-async function applySpoonacularUpdate(
+/**
+ * Writes collected for one `db.batch` call. A batch is a single transaction on
+ * both D1 and local libsql, so a Worker dying part-way leaves nothing behind.
+ * D1 has no interactive transactions, so reads happen first and ids are
+ * generated up front.
+ */
+type PersistWrite = BatchItem<'sqlite'>
+
+async function commitWrites(writes: PersistWrite[]) {
+  await db.batch(writes as [PersistWrite, ...PersistWrite[]])
+}
+
+function planSpoonacularUpdate(
   ingredientId: string,
-  row: NormalizedPersistIngredient
+  row: NormalizedPersistIngredient,
+  writes: PersistWrite[]
 ) {
   if (row.spoonacularIngredientId === undefined && row.spoonacularData === undefined) {
     return
@@ -145,19 +161,20 @@ async function applySpoonacularUpdate(
   if (row.spoonacularData !== undefined) {
     updateData.spoonacularData = row.spoonacularData
   }
-  await db.update(schema.ingredients)
+  writes.push(db.update(schema.ingredients)
     .set(updateData)
-    .where(eq(schema.ingredients.id, ingredientId))
+    .where(eq(schema.ingredients.id, ingredientId)))
 }
 
-async function findOrCreateIngredientByName(
+async function findOrPlanIngredientByName(
   row: NormalizedPersistIngredient,
-  cache: Map<string, IngredientRef>
+  cache: Map<string, IngredientRef>,
+  writes: PersistWrite[]
 ): Promise<IngredientRef> {
   const name = row.ingredientName
   const cached = cache.get(name)
   if (cached) {
-    await applySpoonacularUpdate(cached.id, row)
+    planSpoonacularUpdate(cached.id, row, writes)
     return cached
   }
 
@@ -170,7 +187,7 @@ async function findOrCreateIngredientByName(
     .limit(1)
 
   if (existing[0]) {
-    await applySpoonacularUpdate(existing[0].id, row)
+    planSpoonacularUpdate(existing[0].id, row, writes)
     cache.set(name, existing[0])
     return existing[0]
   }
@@ -178,21 +195,22 @@ async function findOrCreateIngredientByName(
   const id = nanoid()
   const now = new Date()
   const created = { id, name }
-  await db.insert(schema.ingredients).values({
+  writes.push(db.insert(schema.ingredients).values({
     id,
     name,
     spoonacularIngredientId: row.spoonacularIngredientId ?? null,
     spoonacularData: row.spoonacularData ?? null,
     createdAt: now,
     updatedAt: now
-  })
+  }))
   cache.set(name, created)
   return created
 }
 
 async function resolveIngredient(
   row: NormalizedPersistIngredient,
-  cache: Map<string, IngredientRef>
+  cache: Map<string, IngredientRef>,
+  writes: PersistWrite[]
 ): Promise<IngredientRef> {
   if (row.ingredientId) {
     const byId = await db.select({
@@ -209,30 +227,33 @@ async function resolveIngredient(
         statusMessage: 'Ingredient not found'
       })
     }
-    await applySpoonacularUpdate(byId[0].id, row)
+    planSpoonacularUpdate(byId[0].id, row, writes)
     cache.set(byId[0].name, byId[0])
     return byId[0]
   }
 
-  return findOrCreateIngredientByName(row, cache)
+  return findOrPlanIngredientByName(row, cache, writes)
 }
 
-async function replaceRecipeIngredientLinks(
+/** Read what is needed and return the writes that link `ingredientRows` to a recipe. */
+async function planIngredientLinks(
   recipeId: string,
   ingredientRows: NormalizedPersistIngredient[],
   now: Date
-): Promise<{ linked: PersistLinkedIngredient[]; ingredientNames: string[] }> {
-  await db.delete(schema.recipeIngredients)
-    .where(eq(schema.recipeIngredients.recipeId, recipeId))
-
+): Promise<{
+  writes: PersistWrite[]
+  linked: PersistLinkedIngredient[]
+  ingredientNames: string[]
+}> {
+  const writes: PersistWrite[] = []
   const nameCache = new Map<string, IngredientRef>()
   const linked: PersistLinkedIngredient[] = []
   const ingredientNames: string[] = []
 
   for (const row of ingredientRows) {
-    const ingredient = await resolveIngredient(row, nameCache)
+    const ingredient = await resolveIngredient(row, nameCache, writes)
     const recipeIngredientId = nanoid()
-    await db.insert(schema.recipeIngredients).values({
+    writes.push(db.insert(schema.recipeIngredients).values({
       id: recipeIngredientId,
       recipeId,
       ingredientId: ingredient.id,
@@ -242,7 +263,7 @@ async function replaceRecipeIngredientLinks(
       order: row.order,
       createdAt: now,
       updatedAt: now
-    })
+    }))
 
     linked.push({
       id: recipeIngredientId,
@@ -254,7 +275,14 @@ async function replaceRecipeIngredientLinks(
     ingredientNames.push(ingredient.name)
   }
 
-  return { linked, ingredientNames }
+  return { writes, linked, ingredientNames }
+}
+
+async function countRecipeIngredients(recipeId: string): Promise<number> {
+  const rows = await db.select({ id: schema.recipeIngredients.id })
+    .from(schema.recipeIngredients)
+    .where(eq(schema.recipeIngredients.recipeId, recipeId))
+  return rows.length
 }
 
 /**
@@ -316,7 +344,8 @@ export async function createPersistRecipe(
         source: duplicates[0].source,
         sourceUrl: duplicates[0].sourceUrl ?? null,
         visibility,
-        ingredientCount: 0,
+        ingredientCount: await countRecipeIngredients(duplicates[0].id),
+        expectedIngredientCount: ingredientRows.length,
         stepCount: 0
       }
     }
@@ -343,13 +372,13 @@ export async function createPersistRecipe(
     updatedAt: now
   }
 
-  await db.insert(schema.recipes).values(recipe)
-
-  const { linked, ingredientNames } = await replaceRecipeIngredientLinks(
+  const { writes, linked, ingredientNames } = await planIngredientLinks(
     recipeId,
     ingredientRows,
     now
   )
+
+  await commitWrites([db.insert(schema.recipes).values(recipe), ...writes])
 
   const doc = buildRecipeSearchDocumentFromAggregate({
     recipeId,
@@ -464,9 +493,11 @@ export async function updatePersistRecipe(
     updateData.visibility = input.visibility === 'private' ? 'private' : 'public'
   }
 
-  await db.update(schema.recipes)
-    .set(updateData)
-    .where(eq(schema.recipes.id, recipeId))
+  const writes: PersistWrite[] = [
+    db.update(schema.recipes)
+      .set(updateData)
+      .where(eq(schema.recipes.id, recipeId))
+  ]
 
   const ingredientsReplaced = input.ingredients !== undefined
   let ingredientCount = 0
@@ -474,10 +505,17 @@ export async function updatePersistRecipe(
 
   if (ingredientsReplaced) {
     const ingredientRows = normalizePersistIngredients(input.ingredients)
-    const replaced = await replaceRecipeIngredientLinks(recipeId, ingredientRows, now)
-    ingredientCount = replaced.linked.length
-    ingredientNames = replaced.ingredientNames
+    const planned = await planIngredientLinks(recipeId, ingredientRows, now)
+    writes.push(
+      db.delete(schema.recipeIngredients)
+        .where(eq(schema.recipeIngredients.recipeId, recipeId)),
+      ...planned.writes
+    )
+    ingredientCount = planned.linked.length
+    ingredientNames = planned.ingredientNames
   }
+
+  await commitWrites(writes)
 
   const updatedRows = await db.select()
     .from(schema.recipes)
@@ -515,10 +553,7 @@ export async function updatePersistRecipe(
   }
 
   if (!ingredientsReplaced) {
-    const countRows = await db.select({ id: schema.recipeIngredients.id })
-      .from(schema.recipeIngredients)
-      .where(eq(schema.recipeIngredients.recipeId, recipeId))
-    ingredientCount = countRows.length
+    ingredientCount = await countRecipeIngredients(recipeId)
   }
 
   return {

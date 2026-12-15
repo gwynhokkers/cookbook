@@ -128,7 +128,9 @@ Generic route: `POST /api/recipes/import` (Bearer `MIGRATION_SECRET`).
 
 - Creates recipe + ingredients (find-or-create by name)
 - `imageUrl` left null
-- Duplicate `title` + `source` is skipped
+- Duplicate `title` + `source` is skipped. If the stored recipe has a different number of ingredients from the request, the response sets `ingredientMismatch: true` and `upload.mjs` reports `mismatch` and exits non-zero. The stored recipe is not changed
+- Recipe row and ingredient links are saved in one database batch, so a failed request leaves no partial recipe
+- A blank `amount` or `unit` is stored blank (for example "salt, to taste")
 - Default visibility is `private` unless body sets `public`
 - `source` is required in practice for idempotency; send it on every recipe
 - Prefer `Book Title — Author` for books. For web recipes set `source` to a human label and optional `sourceUrl` to the full `https://…` link (never pack the URL into `source`).

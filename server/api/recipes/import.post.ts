@@ -80,7 +80,10 @@ export default defineEventHandler(async (event) => {
       id: result.id,
       title: result.title,
       source: result.source,
-      sourceUrl: result.sourceUrl
+      sourceUrl: result.sourceUrl,
+      ingredientCount: result.ingredientCount,
+      expectedIngredientCount: result.expectedIngredientCount,
+      ingredientMismatch: result.ingredientCount !== result.expectedIngredientCount
     }
   }
 
