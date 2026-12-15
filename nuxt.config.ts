@@ -129,6 +129,10 @@ export default defineNuxtConfig({
     extractionStructureModel:
       process.env.NUXT_EXTRACTION_STRUCTURE_MODEL ||
       "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    /** Legacy pipeline only: one vision model that returns recipe JSON */
+    extractionVisionModel:
+      process.env.NUXT_EXTRACTION_VISION_MODEL ||
+      "@cf/meta/llama-3.2-11b-vision-instruct",
     humphryModel:
       process.env.NUXT_HUMPHRY_MODEL ||
       "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
