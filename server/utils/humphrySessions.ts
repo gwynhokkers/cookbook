@@ -232,6 +232,26 @@ export async function renameHumphrySession(
   return loadHumphrySession(sessionId, userId)
 }
 
+/** Provisional titles are the first prompt plus a date suffix. */
+export function isProvisionalTitle(title: string | null | undefined): boolean {
+  return !title || title === 'New chat' || DATE_SUFFIX_RE.test(title)
+}
+
+/** Replace a provisional title with a generated one; never overwrite a user's rename. */
+export async function applyGeneratedSessionTitle(
+  sessionId: string,
+  userId: string,
+  title: string
+) {
+  const session = await assertHumphrySessionOwned(sessionId, userId)
+  if (!isProvisionalTitle(session.title)) {
+    return
+  }
+  await db.update(schema.humphryChatSessions)
+    .set({ title: title.slice(0, TITLE_MAX) })
+    .where(eq(schema.humphryChatSessions.id, sessionId))
+}
+
 export async function deleteHumphrySession(sessionId: string, userId: string) {
   await assertHumphrySessionOwned(sessionId, userId)
   await db.delete(schema.humphryChatSessions)
@@ -292,11 +312,9 @@ export async function persistHumphryChatTurn(
     lastMessageAt: now
   }
 
-  const isDefaultTitle = !session.title
-    || session.title === 'New chat'
-    || !DATE_SUFFIX_RE.test(session.title)
-
-  if (isDefaultTitle) {
+  // Only a brand-new chat gets a provisional title. Anything else (an AI title
+  // or one the user chose) is left alone.
+  if (!session.title || session.title === 'New chat') {
     const firstPrompt = extractFirstUserText(uiMessages)
     if (firstPrompt) {
       updates.title = buildSessionTitle(firstPrompt)
