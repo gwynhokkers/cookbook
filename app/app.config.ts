@@ -11,6 +11,12 @@ export default defineAppConfig({
       warning: "amber",
       error: "rose",
     },
+    // Form controls fill their field instead of shrinking to content width.
+    formField: {
+      slots: {
+        container: "[&>*]:w-full",
+      },
+    },
     button: {
       defaultVariants: {
         variant: "subtle",

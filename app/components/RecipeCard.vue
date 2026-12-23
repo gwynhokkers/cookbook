@@ -5,7 +5,10 @@
     :description="recipe.imageUrl ? (recipe.description || undefined) : undefined"
     class="relative overflow-hidden"
   >
-    <template v-if="recipe.imageUrl" #header>
+    <template
+      v-if="recipe.imageUrl"
+      #header
+    >
       <div class="relative">
         <NuxtImg
           class="aspect-square w-full object-cover"
@@ -19,7 +22,10 @@
             color="warning"
             class="pointer-events-auto max-w-[calc(100%-2.75rem)] shrink truncate"
           >
-            <UIcon name="i-heroicons-lock-closed" class="size-3 shrink-0" />
+            <UIcon
+              name="i-heroicons-lock-closed"
+              class="size-3 shrink-0"
+            />
             <span class="sr-only sm:not-sr-only sm:ml-1">Private</span>
           </UBadge>
           <RecipeFavoriteButton
@@ -32,28 +38,29 @@
       </div>
     </template>
 
-    <template v-if="!recipe.imageUrl" #body>
-      <div
-        v-if="recipe.visibility === 'private' || showFavorite"
-        class="mb-2 flex items-start justify-between gap-2"
+    <template
+      v-if="!recipe.imageUrl"
+      #body
+    >
+      <RecipeFavoriteButton
+        v-if="showFavorite"
+        :recipe-id="recipe.id"
+        class="absolute right-3 top-3 z-10"
+        @update:favorited="emit('favorite-changed')"
+      />
+      <UBadge
+        v-if="recipe.visibility === 'private'"
+        color="warning"
+        class="mb-2"
       >
-        <UBadge
-          v-if="recipe.visibility === 'private'"
-          color="warning"
-          class="shrink-0"
-        >
-          <UIcon name="i-heroicons-lock-closed" class="mr-1 size-3" />
-          Private
-        </UBadge>
-        <RecipeFavoriteButton
-          v-if="showFavorite"
-          :recipe-id="recipe.id"
-          class="ml-auto shrink-0"
-          @update:favorited="emit('favorite-changed')"
+        <UIcon
+          name="i-heroicons-lock-closed"
+          class="mr-1 size-3"
         />
-      </div>
+        Private
+      </UBadge>
 
-      <div class="text-base font-semibold text-highlighted">
+      <div class="pr-10 font-serif text-xl text-highlighted">
         {{ recipe.title }}
       </div>
       <div
@@ -64,7 +71,10 @@
       </div>
     </template>
 
-    <template v-if="recipe.source || timeLabel" #footer>
+    <template
+      v-if="recipe.source || timeLabel"
+      #footer
+    >
       <div class="flex flex-wrap items-center gap-2">
         <RecipeSource
           v-if="recipe.source"
@@ -73,7 +83,10 @@
           size="sm"
           :linkable="false"
         />
-        <span v-if="timeLabel" class="text-xs text-muted">{{ timeLabel }}</span>
+        <span
+          v-if="timeLabel"
+          class="text-xs text-muted"
+        >{{ timeLabel }}</span>
       </div>
     </template>
   </UPageCard>

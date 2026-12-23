@@ -1,13 +1,18 @@
 <template>
-  <UPage class="container mx-auto py-8 px-4">
-    <UPageHeader
-      title="Manage Users"
-      description="Assign roles to control who can view and edit recipes"
-    />
-
-    <UPageBody>
-      <div v-if="pending" class="flex justify-center py-12">
-        <UIcon name="i-heroicons-arrow-path" class="size-6 animate-spin text-muted" />
+  <PageShell
+    eyebrow="Admin"
+    title="Manage users"
+    description="Assign roles to control who can view and edit recipes."
+  >
+    <div>
+      <div
+        v-if="pending"
+        class="flex justify-center py-12"
+      >
+        <UIcon
+          name="i-heroicons-arrow-path"
+          class="size-6 animate-spin text-muted"
+        />
       </div>
       <div v-else-if="error">
         <UAlert
@@ -17,7 +22,10 @@
           :description="error.message"
         />
       </div>
-      <div v-else-if="users" class="space-y-6">
+      <div
+        v-else-if="users"
+        class="space-y-6"
+      >
         <UAlert
           color="info"
           variant="subtle"
@@ -35,42 +43,78 @@
 
         <UCard>
           <template #header>
-            <p class="font-medium">Invite someone</p>
+            <p class="font-medium">
+              Invite someone
+            </p>
           </template>
           <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <UFormField label="Permission" class="sm:w-48">
-              <USelect v-model="inviteRole" :items="roleOptions" class="w-full" />
+            <UFormField
+              label="Permission"
+              class="sm:w-48"
+            >
+              <USelect
+                v-model="inviteRole"
+                :items="roleOptions"
+                class="w-full"
+              />
             </UFormField>
-            <UButton :loading="creatingInvite" @click="createInvite">
+            <UButton
+              :loading="creatingInvite"
+              @click="createInvite"
+            >
               Create invite link
             </UButton>
           </div>
-          <div v-if="createdInvite" class="mt-4 space-y-2">
+          <div
+            v-if="createdInvite"
+            class="mt-4 space-y-2"
+          >
             <p class="text-sm text-muted">
               Copy this link now. A refresh cannot recover it. Revoke and create another if you lose it.
             </p>
             <div class="flex gap-2">
-              <UInput :model-value="createdInvite.url" readonly class="flex-1" />
-              <UButton variant="outline" @click="copyInvite">Copy</UButton>
+              <UInput
+                :model-value="createdInvite.url"
+                readonly
+                class="flex-1"
+              />
+              <UButton
+                variant="outline"
+                @click="copyInvite"
+              >
+                Copy
+              </UButton>
             </div>
           </div>
         </UCard>
 
         <UCard>
           <template #header>
-            <p class="font-medium">Pending invites</p>
+            <p class="font-medium">
+              Pending invites
+            </p>
           </template>
-          <div v-if="!pendingInvites?.length" class="text-sm text-muted">
+          <div
+            v-if="!pendingInvites?.length"
+            class="text-sm text-muted"
+          >
             No pending invites
           </div>
-          <div v-else class="divide-y divide-gray-200 dark:divide-gray-800">
+          <div
+            v-else
+            class="divide-y divide-gray-200 dark:divide-gray-800"
+          >
             <div
               v-for="invite in pendingInvites"
               :key="invite.id"
               class="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
             >
               <div>
-                <UBadge :color="roleBadgeColor(invite.role)" variant="subtle" size="sm">
+                <UBadge
+                  :color="roleBadgeColor(invite.role)"
+                  variant="subtle"
+                  size="sm"
+                >
                   {{ invite.role }}
                 </UBadge>
                 <p class="text-sm text-muted mt-1">
@@ -113,7 +157,10 @@
                     variant="subtle"
                     size="xs"
                   >
-                    <UIcon name="i-heroicons-lock-closed" class="mr-0.5 size-3" />
+                    <UIcon
+                      name="i-heroicons-lock-closed"
+                      class="mr-0.5 size-3"
+                    />
                     ENV
                   </UBadge>
                 </div>
@@ -158,16 +205,22 @@
             </div>
           </div>
 
-          <template v-if="!users.length" #default>
+          <template
+            v-if="!users.length"
+            #default
+          >
             <div class="text-center py-8 text-muted">
-              <UIcon name="i-heroicons-users" class="size-8 mb-2" />
+              <UIcon
+                name="i-heroicons-users"
+                class="size-8 mb-2"
+              />
               <p>No users found</p>
             </div>
           </template>
         </UCard>
       </div>
-    </UPageBody>
-  </UPage>
+    </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
