@@ -1,142 +1,166 @@
 <template>
-  <UPage class="container mx-auto py-8 px-4">
-    <UPageHeader
-      :title="isFavoritesScope ? 'Search your favourites' : 'Browse & search recipes'"
-      :description="isFavoritesScope
-        ? 'Filter and search within your favourites.'
-        : 'Browse recent recipes or filter by tag, source, diet, and time.'"
-    />
+  <PageShell
+    eyebrow="Search"
+    :title="isFavoritesScope ? 'Your favourites' : 'Find a recipe'"
+    :description="isFavoritesScope
+      ? 'Filter and search within the recipes you have saved.'
+      : 'Search by name or ingredient, or narrow things down by tag, source, diet and time.'"
+  >
+    <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center">
+      <UInput
+        v-model="queryInput"
+        icon="i-lucide-search"
+        :placeholder="isFavoritesScope ? 'Search your favourites' : 'Search recipes'"
+        aria-label="Search recipes"
+        size="xl"
+        class="flex-1"
+        :ui="{ base: 'rounded-xl' }"
+        autofocus
+      />
+      <div class="flex items-center gap-2">
+        <UTabs
+          :model-value="isFavoritesScope ? 'favorites' : 'all'"
+          :items="scopeItems"
+          :content="false"
+          variant="pill"
+          color="neutral"
+          size="md"
+          @update:model-value="(v) => setScope(v === 'favorites' ? 'favorites' : 'all')"
+        />
+        <UButton
+          class="lg:hidden"
+          icon="i-lucide-sliders-horizontal"
+          variant="outline"
+          color="neutral"
+          :label="activeChips.length ? `Filters (${activeChips.length})` : 'Filters'"
+          @click="filtersOpen = true"
+        />
+      </div>
+    </div>
 
-    <UPageBody>
-      <div class="flex flex-col gap-6 lg:flex-row">
-        <aside class="hidden w-64 shrink-0 lg:block">
+    <div class="grid gap-10 lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <aside class="hidden lg:block">
+        <div class="sticky top-24">
           <RecipeSearchFilters
             :filters="filters"
             @update:filters="(f) => replaceQuery({ filters: f, page: 1 })"
           />
-        </aside>
-
-        <div class="min-w-0 flex-1 space-y-4">
-          <div class="flex flex-wrap gap-2">
-            <UButton
-              :variant="isFavoritesScope ? 'outline' : 'solid'"
-              color="neutral"
-              @click="setScope('all')"
-            >
-              All recipes
-            </UButton>
-            <UButton
-              :variant="isFavoritesScope ? 'solid' : 'outline'"
-              color="neutral"
-              @click="setScope('favorites')"
-            >
-              Favourites
-            </UButton>
-            <UButton
-              class="lg:hidden"
-              icon="i-lucide-sliders-horizontal"
-              variant="outline"
-              color="neutral"
-              @click="filtersOpen = true"
-            >
-              Filters
-            </UButton>
-          </div>
-
-          <UInput
-            v-model="queryInput"
-            icon="i-lucide-search"
-            :placeholder="isFavoritesScope ? 'Search your favourites...' : 'Search recipes...'"
-            size="lg"
-            autofocus
-          />
-
-          <p
-            v-if="queryInput.trim().length === 1"
-            class="text-sm text-muted"
-          >
-            Type at least 2 characters to search. Showing filtered or recent results below.
-          </p>
-
-          <div v-if="activeChips.length" class="flex flex-wrap items-center gap-2">
-            <UBadge
-              v-for="chip in activeChips"
-              :key="chip.key"
-              color="neutral"
-              variant="subtle"
-              class="inline-flex items-center gap-1"
-            >
-              {{ chip.label }}
-              <UButton
-                icon="i-heroicons-x-mark"
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                @click="chip.remove()"
-              />
-            </UBadge>
-            <UButton
-              variant="link"
-              color="neutral"
-              size="sm"
-              @click="clearAll"
-            >
-              Clear all
-            </UButton>
-          </div>
-
-          <div v-if="pending" class="flex items-center gap-2 text-sm text-muted">
-            <UIcon name="i-heroicons-arrow-path" class="size-4 animate-spin" />
-            Loading...
-          </div>
-
-          <p v-else-if="error" class="text-sm text-muted">
-            Search failed. Try again, or browse with filters.
-          </p>
-
-          <template v-else>
-            <p class="text-sm text-muted">
-              {{ total }} result{{ total === 1 ? '' : 's' }}
-              <span v-if="totalPages > 1"> · Page {{ page }} of {{ totalPages }}</span>
-            </p>
-
-            <div v-if="items.length === 0" class="text-sm text-muted">
-              {{ emptyMessage }}
-            </div>
-
-            <UPageGrid v-else>
-              <div
-                v-for="recipe in items"
-                :key="recipe.id"
-                class="space-y-1"
-              >
-                <RecipeCard
-                  :recipe="recipe"
-                  :show-favorite="true"
-                />
-                <p
-                  v-if="recipe.matchedOn?.length && effectiveQuery"
-                  class="text-xs text-muted"
-                >
-                  Matched: {{ formatSearchMatches(recipe.matchedOn) }}
-                </p>
-              </div>
-            </UPageGrid>
-
-            <div v-if="totalPages > 1" class="mt-6 flex justify-center">
-              <UPagination
-                :page="page"
-                :items-per-page="SEARCH_PAGE_SIZE"
-                :total="total"
-                :to="pageLink"
-              />
-            </div>
-          </template>
         </div>
-      </div>
-    </UPageBody>
+      </aside>
 
-    <USlideover v-model:open="filtersOpen" title="Filters">
+      <section
+        class="min-w-0 space-y-5"
+        aria-live="polite"
+      >
+        <p
+          v-if="queryInput.trim().length === 1"
+          class="text-sm text-muted"
+        >
+          Type at least 2 characters to search. Showing filtered or recent results below.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <p class="mr-2 text-sm text-muted">
+            <template v-if="pending">
+              Searching…
+            </template>
+            <template v-else>
+              <span class="font-medium text-highlighted">{{ total }}</span>
+              result{{ total === 1 ? '' : 's' }}
+              <span v-if="totalPages > 1"> · page {{ page }} of {{ totalPages }}</span>
+            </template>
+          </p>
+
+          <UButton
+            v-for="chip in activeChips"
+            :key="chip.key"
+            color="primary"
+            variant="subtle"
+            size="xs"
+            trailing-icon="i-lucide-x"
+            :aria-label="`Remove filter ${chip.label}`"
+            class="max-w-56 rounded-full"
+            @click="chip.remove()"
+          >
+            <span class="truncate">{{ chip.label }}</span>
+          </UButton>
+          <UButton
+            v-if="activeChips.length"
+            variant="link"
+            color="neutral"
+            size="xs"
+            @click="clearAll"
+          >
+            Clear all
+          </UButton>
+        </div>
+
+        <UPageGrid v-if="pending && !items.length">
+          <div
+            v-for="n in 6"
+            :key="n"
+            class="space-y-3 rounded-xl border border-default p-4"
+          >
+            <USkeleton class="aspect-video w-full" />
+            <USkeleton class="h-4 w-2/3" />
+            <USkeleton class="h-3 w-full" />
+          </div>
+        </UPageGrid>
+
+        <UEmpty
+          v-else-if="error"
+          icon="i-lucide-triangle-alert"
+          title="Search failed"
+          description="Try again, or browse using the filters."
+        />
+
+        <UEmpty
+          v-else-if="items.length === 0"
+          icon="i-lucide-chef-hat"
+          :title="emptyMessage"
+          :actions="activeChips.length || effectiveQuery ? [{ label: 'Clear search and filters', color: 'neutral', variant: 'outline', onClick: clearAll }] : []"
+        />
+
+        <UPageGrid
+          v-else
+          :class="{ 'opacity-60 transition-opacity': pending }"
+        >
+          <div
+            v-for="recipe in items"
+            :key="recipe.id"
+            class="space-y-1.5"
+          >
+            <RecipeCard
+              :recipe="recipe"
+              :show-favorite="true"
+            />
+            <p
+              v-if="recipe.matchedOn?.length && effectiveQuery"
+              class="px-1 text-xs text-muted"
+            >
+              Matched: {{ formatSearchMatches(recipe.matchedOn) }}
+            </p>
+          </div>
+        </UPageGrid>
+
+        <div
+          v-if="totalPages > 1"
+          class="flex justify-center pt-4"
+        >
+          <UPagination
+            :page="page"
+            :items-per-page="SEARCH_PAGE_SIZE"
+            :total="total"
+            :to="pageLink"
+          />
+        </div>
+      </section>
+    </div>
+
+    <USlideover
+      v-model:open="filtersOpen"
+      title="Filters"
+    >
       <template #body>
         <RecipeSearchFilters
           :filters="filters"
@@ -144,7 +168,7 @@
         />
       </template>
     </USlideover>
-  </UPage>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
@@ -161,6 +185,11 @@ if (route.query.scope === 'favorites' && !loggedIn.value) {
 }
 
 const filtersOpen = ref(false)
+
+const scopeItems = [
+  { label: 'All recipes', value: 'all' },
+  { label: 'Favourites', value: 'favorites', icon: 'i-lucide-heart' }
+]
 
 const {
   scope,
@@ -195,7 +224,7 @@ const activeChips = computed(() => {
       key: `tag-${tag}`,
       label: tag,
       remove: () => replaceQuery({
-        filters: { ...filters.value, tags: filters.value.tags.filter((t) => t !== tag) },
+        filters: { ...filters.value, tags: filters.value.tags.filter(t => t !== tag) },
         page: 1
       })
     })
@@ -206,7 +235,7 @@ const activeChips = computed(() => {
       key: `source-${source}`,
       label: source,
       remove: () => replaceQuery({
-        filters: { ...filters.value, sources: filters.value.sources.filter((s) => s !== source) },
+        filters: { ...filters.value, sources: filters.value.sources.filter(s => s !== source) },
         page: 1
       })
     })
@@ -217,7 +246,7 @@ const activeChips = computed(() => {
       key: `diet-${diet}`,
       label: diet,
       remove: () => replaceQuery({
-        filters: { ...filters.value, diet: filters.value.diet.filter((d) => d !== diet) },
+        filters: { ...filters.value, diet: filters.value.diet.filter(d => d !== diet) },
         page: 1
       })
     })
@@ -258,7 +287,7 @@ const emptyMessage = computed(() => {
 })
 
 useSeoMeta({
-  title: isFavoritesScope.value ? 'Search your favourites' : 'Browse & search recipes',
+  title: isFavoritesScope.value ? 'Your favourites' : 'Find a recipe',
   robots: 'noindex, nofollow'
 })
 </script>

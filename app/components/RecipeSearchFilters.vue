@@ -52,14 +52,14 @@ function patchFilters(patch: Partial<RecipeSearchFilters>) {
 
 function toggleTag(tag: string, checked: boolean) {
   const tags = checked
-    ? [...props.filters.tags.filter((t) => t !== tag), tag]
-    : props.filters.tags.filter((t) => t !== tag)
+    ? [...props.filters.tags.filter(t => t !== tag), tag]
+    : props.filters.tags.filter(t => t !== tag)
   patchFilters({ tags })
 }
 
 function toggleSource(source: string) {
   if (props.filters.sources.includes(source)) {
-    patchFilters({ sources: props.filters.sources.filter((s) => s !== source) })
+    patchFilters({ sources: props.filters.sources.filter(s => s !== source) })
   } else {
     patchFilters({ sources: [...props.filters.sources, source] })
   }
@@ -67,8 +67,8 @@ function toggleSource(source: string) {
 
 function toggleDiet(diet: DietTag, checked: boolean) {
   const dietTags = checked
-    ? [...props.filters.diet.filter((d) => d !== diet), diet]
-    : props.filters.diet.filter((d) => d !== diet)
+    ? [...props.filters.diet.filter(d => d !== diet), diet]
+    : props.filters.diet.filter(d => d !== diet)
   patchFilters({ diet: dietTags })
 }
 
@@ -83,52 +83,87 @@ const selectedTime = computed({
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div>
-      <h3 class="mb-2 text-sm font-semibold">Tags</h3>
-      <div class="max-h-40 space-y-2 overflow-y-auto rounded-lg border border-default p-3">
-        <label
+  <div class="space-y-7">
+    <section>
+      <h3 class="mb-3 text-xs font-medium uppercase tracking-wider text-muted">
+        Tags
+      </h3>
+      <div
+        v-if="(tagOptions?.tags || []).length"
+        class="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto"
+      >
+        <UButton
           v-for="tag in tagOptions?.tags || []"
           :key="tag"
-          class="flex items-center gap-2 text-sm"
+          size="xs"
+          class="rounded-full"
+          :color="filters.tags.includes(tag) ? 'primary' : 'neutral'"
+          :variant="filters.tags.includes(tag) ? 'subtle' : 'outline'"
+          :aria-pressed="filters.tags.includes(tag)"
+          @click="toggleTag(tag, !filters.tags.includes(tag))"
         >
-          <UCheckbox
-            :model-value="filters.tags.includes(tag)"
-            @update:model-value="(checked) => toggleTag(tag, Boolean(checked))"
-          />
           {{ tag }}
-        </label>
-        <p v-if="!(tagOptions?.tags || []).length" class="text-sm text-muted">No tags yet.</p>
+        </UButton>
       </div>
-    </div>
+      <p
+        v-else
+        class="text-sm text-muted"
+      >
+        No tags yet.
+      </p>
+    </section>
 
-    <div>
-      <h3 class="mb-2 text-sm font-semibold">Sources</h3>
+    <USeparator />
+
+    <section>
+      <h3 class="mb-3 text-xs font-medium uppercase tracking-wider text-muted">
+        Source
+      </h3>
       <UInput
         v-model="sourceQuery"
-        placeholder="Search books..."
-        icon="i-lucide-book"
-        class="mb-2"
+        placeholder="Search books and sites"
+        icon="i-lucide-book-open"
+        size="sm"
+        class="mb-2 w-full"
       />
-      <div class="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-default p-2">
-        <button
+      <ul
+        v-if="(sourceOptions?.sources || []).length"
+        class="max-h-44 space-y-0.5 overflow-y-auto"
+      >
+        <li
           v-for="source in sourceOptions?.sources || []"
           :key="source"
-          type="button"
-          class="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-elevated"
-          :class="filters.sources.includes(source) ? 'bg-elevated font-medium' : ''"
-          @click="toggleSource(source)"
         >
-          {{ source }}
-        </button>
-        <p v-if="!(sourceOptions?.sources || []).length" class="px-2 py-1 text-sm text-muted">
-          Type to search sources.
-        </p>
-      </div>
-    </div>
+          <button
+            type="button"
+            class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-elevated"
+            :class="filters.sources.includes(source) ? 'bg-primary/10 text-highlighted' : 'text-muted'"
+            :aria-pressed="filters.sources.includes(source)"
+            :title="source"
+            @click="toggleSource(source)"
+          >
+            <UIcon
+              :name="filters.sources.includes(source) ? 'i-lucide-check' : 'i-lucide-book'"
+              class="size-3.5 shrink-0"
+            />
+            <span class="truncate">{{ source.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') }}</span>
+          </button>
+        </li>
+      </ul>
+      <p
+        v-else
+        class="px-1 text-sm text-muted"
+      >
+        Type to search sources.
+      </p>
+    </section>
 
-    <div>
-      <h3 class="mb-2 text-sm font-semibold">Diet</h3>
+    <USeparator />
+
+    <section>
+      <h3 class="mb-3 text-xs font-medium uppercase tracking-wider text-muted">
+        Diet
+      </h3>
       <div class="flex flex-col gap-2">
         <label
           v-for="diet in DIET_TAGS"
@@ -142,14 +177,18 @@ const selectedTime = computed({
           {{ dietLabel(diet) }}
         </label>
       </div>
-    </div>
+    </section>
 
-    <div>
-      <h3 class="mb-2 text-sm font-semibold">Time</h3>
+    <USeparator />
+
+    <section>
+      <h3 class="mb-3 text-xs font-medium uppercase tracking-wider text-muted">
+        Time
+      </h3>
       <URadioGroup
         v-model="selectedTime"
         :items="timeOptions"
       />
-    </div>
+    </section>
   </div>
 </template>
