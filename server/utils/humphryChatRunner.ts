@@ -10,7 +10,8 @@ import {
 import type { H3Event } from 'h3'
 import { HUMPHRY_SYSTEM_PROMPT } from './humphryPrompt'
 import { createHumphryTools } from './humphryTools'
-import { appendAssistantMessage } from './humphrySessions'
+import { appendAssistantMessage, applyGeneratedSessionTitle } from './humphrySessions'
+import { generateHumphrySessionTitle } from './humphryTitle'
 import { getWorkersAi } from './workersAi'
 
 function findToolOutcome(
@@ -108,6 +109,20 @@ export async function createHumphryChatResponse(
   }
 
   await appendAssistantMessage(sessionId, userId, assistantMessage)
+
+  // After the first exchange, replace the provisional title with a short summary.
+  const userTurns = uiMessages.filter(message => message.role === 'user')
+  const firstUserText = userTurns[0]?.parts
+    ?.map(part => (part.type === 'text' ? part.text : ''))
+    .join(' ')
+    .trim()
+
+  if (userTurns.length === 1 && firstUserText && result.text) {
+    const title = await generateHumphrySessionTitle(event, firstUserText, result.text)
+    if (title) {
+      await applyGeneratedSessionTitle(sessionId, userId, title)
+    }
+  }
 
   return createUIMessageStreamResponse({
     stream: createUIMessageStream({

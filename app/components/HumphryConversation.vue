@@ -104,7 +104,7 @@ const markdownClass = '*:first:mt-0 *:last:mb-0'
       v-if="isEmpty"
       class="flex h-full flex-col items-center justify-center gap-8 py-8 text-center"
     >
-      <div class="space-y-3">
+      <div class="min-w-0 max-w-full space-y-3 overflow-x-hidden">
         <span class="mx-auto grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary ring ring-primary/20">
           <UIcon
             name="i-lucide-chef-hat"
@@ -143,7 +143,7 @@ const markdownClass = '*:first:mt-0 *:last:mb-0'
       v-else
       class="flex h-full min-h-0 flex-col"
     >
-      <div class="min-h-0 flex-1 overflow-y-auto">
+      <div class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         <UChatMessages
           :messages="messages"
           :status="status"

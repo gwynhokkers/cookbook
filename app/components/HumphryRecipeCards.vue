@@ -9,17 +9,17 @@ defineProps<{
 <template>
   <div
     v-if="recipes.length"
-    class="mt-2 space-y-2"
+    class="mt-2 min-w-0 max-w-full space-y-2"
   >
     <p class="text-xs font-medium text-muted uppercase tracking-wide">
       Suggested recipes
     </p>
-    <div class="grid gap-2 sm:grid-cols-2">
+    <div class="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
       <NuxtLink
         v-for="recipe in recipes"
         :key="recipe.id"
         :to="`/recipes/${recipe.id}`"
-        class="group flex gap-3 rounded-lg border border-default bg-elevated/50 p-3 transition hover:border-biolume-500/40 hover:bg-elevated"
+        class="group flex min-w-0 gap-3 rounded-lg border border-default bg-elevated/50 p-3 transition hover:border-biolume-500/40 hover:bg-elevated"
       >
         <div
           v-if="recipe.imageUrl"
