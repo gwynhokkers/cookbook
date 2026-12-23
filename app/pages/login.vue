@@ -1,146 +1,191 @@
 <template>
-  <UPage class="container mx-auto py-8 px-4">
-    <UPageHeader
-      title="Login"
-      description="Sign in to create and manage recipes"
-    />
+  <div class="grid min-h-[calc(100svh-var(--ui-header-height))] lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
+    <!-- Brand panel: always the deep-sea night palette -->
+    <section class="relative isolate flex min-h-64 items-end overflow-hidden bg-abyss-950 px-6 py-10 text-white sm:px-10 lg:items-center lg:px-16">
+      <div
+        class="absolute inset-0 -z-10"
+        aria-hidden="true"
+        style="background: radial-gradient(70% 60% at 85% 0%, color-mix(in oklab, var(--color-abyss-500) 35%, transparent), transparent 70%), radial-gradient(60% 60% at 10% 100%, color-mix(in oklab, var(--color-biolume-500) 22%, transparent), transparent 70%)"
+      >
+        <BiolumeField
+          night
+          :density="1.3"
+        />
+      </div>
 
-    <UPageBody>
-      <div class="max-w-md mx-auto space-y-4">
+      <div class="max-w-lg">
+        <p class="mb-4 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-biolume-300">
+          <span class="size-1.5 rounded-full bg-biolume-400 shadow-[0_0_10px_2px] shadow-biolume-400/70" />
+          Inky the Squid
+        </p>
+        <h1 class="font-serif text-5xl leading-[1.05] sm:text-6xl lg:text-7xl">
+          Humboldt <span class="text-biolume-400">Kitchen</span>
+        </h1>
+        <p class="mt-5 hidden max-w-md text-base text-white/70 sm:block lg:text-lg">
+          A household cookbook: recipes to browse, a sous-chef to ask, and a shopping list that builds itself.
+        </p>
+      </div>
+    </section>
+
+    <!-- Sign-in -->
+    <section class="flex items-center justify-center px-6 py-12 sm:px-10">
+      <div class="w-full max-w-sm space-y-6">
+        <div class="space-y-2">
+          <h2 class="font-serif text-4xl">
+            {{ joiningRole ? 'Welcome in' : 'Sign in' }}
+          </h2>
+          <p class="text-sm text-muted">
+            <template v-if="joiningRole">
+              Sign in with GitHub or Google to create your account.
+            </template>
+            <template v-else>
+              Sign in to create and manage recipes.
+            </template>
+          </p>
+        </div>
+
         <UAlert
           v-if="inviteError"
           color="warning"
-          icon="i-heroicons-exclamation-triangle"
+          variant="subtle"
+          icon="i-lucide-ticket-x"
           title="You need an invite from an admin"
           description="New accounts cannot be created from this page. If you already have an account, sign in below."
         />
         <UAlert
           v-else-if="joiningRole"
-          color="info"
-          icon="i-heroicons-ticket"
+          color="primary"
+          variant="subtle"
+          icon="i-lucide-ticket-check"
           :title="`You will join as ${joiningRole}`"
-          description="Sign in with GitHub or Google to create your account."
+          description="Your invite is ready. Pick a provider to accept it."
         />
-        <p v-else class="text-sm text-muted text-center">
-          New accounts need an invite link from an admin. Existing accounts can sign in below.
+
+        <div class="space-y-3">
+          <UButton
+            block
+            size="xl"
+            class="cursor-pointer"
+            @click="signInWithGitHub"
+          >
+            <UIcon
+              name="i-simple-icons-github"
+              class="mr-2"
+            />
+            Continue with GitHub
+          </UButton>
+          <UButton
+            block
+            size="xl"
+            class="cursor-pointer"
+            color="neutral"
+            variant="outline"
+            @click="signInWithGoogle"
+          >
+            <UIcon
+              name="i-simple-icons-google"
+              class="mr-2"
+            />
+            Continue with Google
+          </UButton>
+        </div>
+
+        <p
+          v-if="!joiningRole"
+          class="text-sm text-muted"
+        >
+          New here? Accounts are by invite only, so ask an admin for a link.
         </p>
+
         <template v-if="devAuthEnabled">
-          <div class="space-y-3">
-            <p class="text-sm font-medium text-muted text-center">
-              Development login
-            </p>
+          <USeparator label="Development login" />
+          <div class="space-y-2">
             <UButton
               v-for="persona in devPersonas"
               :key="persona.key"
               block
-              size="lg"
               :color="persona.color"
               :variant="persona.variant"
               @click="signInAsDev(persona.key)"
             >
-              <UIcon :name="persona.icon" class="mr-2" />
+              <UIcon
+                :name="persona.icon"
+                class="mr-2"
+              />
               Sign in as {{ persona.label }}
             </UButton>
           </div>
-
-          <div class="relative py-2">
-            <div class="absolute inset-0 flex items-center">
-              <div class="w-full border-t border-default" />
-            </div>
-            <div class="relative flex justify-center text-xs uppercase">
-              <span class="bg-default px-2 text-muted">or</span>
-            </div>
-          </div>
         </template>
-
-        <UButton
-          block
-          size="lg"
-          class="cursor-pointer"
-          @click="signInWithGitHub"
-        >
-          <UIcon name="i-simple-icons-github" class="mr-2" />
-          Sign in with GitHub
-        </UButton>
-        <UButton
-          block
-          size="lg"
-          class="cursor-pointer"
-          color="neutral"
-          variant="outline"
-          @click="signInWithGoogle"
-        >
-          <UIcon name="i-simple-icons-google" class="mr-2" />
-          Sign in with Google
-        </UButton>
       </div>
-    </UPageBody>
-  </UPage>
+    </section>
+  </div>
 </template>
 
 <script setup lang="ts">
-import type { DevAuthPersona } from "~~/shared/dev-auth-personas";
+import type { DevAuthPersona } from '~~/shared/dev-auth-personas'
 
-const config = useRuntimeConfig();
-const devAuthEnabled = import.meta.dev && config.public.devAuth;
+const config = useRuntimeConfig()
+useSeoMeta({ title: 'Sign in' })
 
-const { loggedIn } = useUserSession();
+const devAuthEnabled = import.meta.dev && config.public.devAuth
+
+const { loggedIn } = useUserSession()
 
 if (loggedIn.value) {
-  await navigateTo("/");
+  await navigateTo('/')
 }
 
-const route = useRoute();
-const inviteError = computed(() => route.query.error === "invite_required");
+const route = useRoute()
+const inviteError = computed(() => route.query.error === 'invite_required')
 
-const { data: currentInvite, error: inviteLookupError } = await useFetch<{ role: string }>("/api/invites/current", {
-  credentials: "include",
-});
+const { data: currentInvite, error: inviteLookupError } = await useFetch<{ role: string }>('/api/invites/current', {
+  credentials: 'include'
+})
 
 const joiningRole = computed(() => {
-  if (inviteLookupError.value || !currentInvite.value) return null;
-  return currentInvite.value.role;
-});
+  if (inviteLookupError.value || !currentInvite.value) return null
+  return currentInvite.value.role
+})
 
 const devPersonas: Array<{
-  key: DevAuthPersona;
-  label: string;
-  icon: string;
-  color: "neutral" | "primary" | "error";
-  variant: "solid" | "outline";
+  key: DevAuthPersona
+  label: string
+  icon: string
+  color: 'neutral' | 'primary' | 'error'
+  variant: 'solid' | 'outline'
 }> = [
   {
-    key: "viewer",
-    label: "Viewer",
-    icon: "i-heroicons-eye",
-    color: "neutral",
-    variant: "outline",
+    key: 'viewer',
+    label: 'Viewer',
+    icon: 'i-heroicons-eye',
+    color: 'neutral',
+    variant: 'outline'
   },
   {
-    key: "editor",
-    label: "Editor",
-    icon: "i-heroicons-pencil-square",
-    color: "primary",
-    variant: "solid",
+    key: 'editor',
+    label: 'Editor',
+    icon: 'i-heroicons-pencil-square',
+    color: 'primary',
+    variant: 'solid'
   },
   {
-    key: "admin",
-    label: "Admin",
-    icon: "i-heroicons-shield-check",
-    color: "error",
-    variant: "solid",
-  },
-];
+    key: 'admin',
+    label: 'Admin',
+    icon: 'i-heroicons-shield-check',
+    color: 'error',
+    variant: 'solid'
+  }
+]
 
 const signInAsDev = (persona: DevAuthPersona) => {
-  window.location.href = `/auth/dev?persona=${persona}`;
-};
+  window.location.href = `/auth/dev?persona=${persona}`
+}
 
 const signInWithGitHub = () => {
-  window.location.href = "/auth/github";
-};
+  window.location.href = '/auth/github'
+}
 
 const signInWithGoogle = () => {
-  window.location.href = "/auth/google";
-};
+  window.location.href = '/auth/google'
+}
 </script>
