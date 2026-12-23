@@ -1,21 +1,9 @@
 <script setup lang="ts">
-import { getToolName, isTextUIPart, isToolUIPart, type UIMessage } from "ai";
-import { isPartStreaming, isToolStreaming } from "@nuxt/ui/utils/ai";
-import shiki from "@comark/nuxt/plugins/shiki";
-import type { HumphryRecipeSummary } from "~~/shared/utils/humphryTypes";
+defineProps<{
+  compact?: boolean
+}>()
 
-const props = defineProps<{
-  compact?: boolean;
-}>();
-
-const input = ref("");
 const {
-  messages,
-  status,
-  error,
-  sendMessage,
-  regenerate,
-  stop,
   sessions,
   activeSessionId,
   sessionsLoading,
@@ -23,76 +11,26 @@ const {
   createSession,
   selectSession,
   deleteSession,
-  ensureReady,
-} = useHumphryChat();
+  ensureReady
+} = useHumphryChat()
 
 onMounted(() => {
   ensureReady().catch(() => {
     /* toast handled in chat errors */
-  });
-});
-
-function onSubmit() {
-  const text = input.value.trim();
-  if (!text || !activeSessionId.value) {
-    return;
-  }
-
-  sendMessage({ text });
-  input.value = "";
-}
+  })
+})
 
 async function onNewChat() {
-  await createSession();
-  input.value = "";
-}
-
-async function onSelectSession(sessionId: string) {
-  await selectSession(sessionId);
+  await createSession()
 }
 
 async function onDeleteSession(sessionId: string, event: Event) {
-  event.stopPropagation();
-  if (!confirm("Delete this chat session?")) {
-    return;
+  event.stopPropagation()
+  if (!confirm('Delete this chat session?')) {
+    return
   }
-  await deleteSession(sessionId);
+  await deleteSession(sessionId)
 }
-
-function extractRecipesFromMessage(message: UIMessage): HumphryRecipeSummary[] {
-  const recipes: HumphryRecipeSummary[] = [];
-  const seen = new Set<string>();
-
-  for (const part of message.parts) {
-    if (!isToolUIPart(part) || part.state !== "output-available") {
-      continue;
-    }
-
-    const output = part.output as { recipes?: unknown } | undefined;
-    const list = Array.isArray(output?.recipes) ? output.recipes : [];
-
-    for (const entry of list) {
-      if (!entry || typeof entry !== "object") {
-        continue;
-      }
-      const recipe = entry as Partial<HumphryRecipeSummary>;
-      if (recipe.id && !seen.has(recipe.id)) {
-        seen.add(recipe.id);
-        recipes.push({
-          id: recipe.id,
-          title: recipe.title || "Untitled",
-          description: recipe.description ?? null,
-          imageUrl: recipe.imageUrl ?? null,
-          tags: recipe.tags || [],
-        });
-      }
-    }
-  }
-
-  return recipes;
-}
-
-const markdownClass = "*:first:mt-0 *:last:mb-0";
 </script>
 
 <template>
@@ -138,7 +76,7 @@ const markdownClass = "*:first:mt-0 *:last:mb-0";
               ? 'border-primary bg-primary/10 text-highlighted'
               : 'border-default text-muted hover:bg-elevated'
           "
-          @click="onSelectSession(session.id)"
+          @click="selectSession(session.id)"
         >
           <span class="truncate">{{ session.title }}</span>
           <span
@@ -158,71 +96,9 @@ const markdownClass = "*:first:mt-0 *:last:mb-0";
       </div>
     </div>
 
-    <UChatPalette class="min-h-0 flex-1">
-      <UChatMessages
-        :messages="messages"
-        :status="status"
-        :should-auto-scroll="true"
-        :compact="compact"
-        :assistant="{
-          icon: 'i-lucide-chef-hat',
-          label: 'Humphry',
-          variant: 'naked',
-        }"
-        :user="{ side: 'right', variant: 'soft' }"
-        class="min-h-0 flex-1"
-      >
-        <template #content="{ message }">
-          <div class="space-y-3">
-            <template
-              v-for="(part, index) in message.parts"
-              :key="`${message.id}-${part.type}-${index}`"
-            >
-              <UChatTool
-                v-if="isToolUIPart(part)"
-                :text="getToolName(part).replaceAll('_', ' ')"
-                :streaming="isToolStreaming(part)"
-              />
-
-              <template v-else-if="isTextUIPart(part)">
-                <Markdown
-                  v-if="message.role === 'assistant'"
-                  :value="part.text"
-                  :streaming="isPartStreaming(part)"
-                  :plugins="[shiki()]"
-                  :class="markdownClass"
-                />
-                <p
-                  v-else-if="message.role === 'user'"
-                  class="whitespace-pre-wrap"
-                >
-                  {{ part.text }}
-                </p>
-              </template>
-            </template>
-
-            <HumphryRecipeCards
-              v-if="message.role === 'assistant'"
-              :recipes="extractRecipesFromMessage(message)"
-            />
-          </div>
-        </template>
-      </UChatMessages>
-
-      <template #prompt>
-        <UChatPrompt
-          v-model="input"
-          placeholder="Ask Humphry what to cook or build a shopping list…"
-          :error="error"
-          @submit="onSubmit"
-        >
-          <UChatPromptSubmit
-            :status="status"
-            @stop="stop()"
-            @reload="regenerate()"
-          />
-        </UChatPrompt>
-      </template>
-    </UChatPalette>
+    <HumphryConversation
+      class="min-h-0 flex-1"
+      :compact="compact"
+    />
   </div>
 </template>
