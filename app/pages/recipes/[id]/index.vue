@@ -125,6 +125,7 @@
             v-for="(item, index) in recipe?.tags || []"
             :key="index"
             color="primary"
+            variant="subtle"
             class="rounded-full"
           >
             {{ item }}
