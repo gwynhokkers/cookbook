@@ -160,17 +160,7 @@ async function onDelete(id: string) {
       :ui="{ root: 'min-h-0 h-full', body: 'p-0 sm:p-0 overflow-hidden gap-0' }"
     >
       <template #header>
-        <UDashboardNavbar :title="activeTitle">
-          <template #right>
-            <UBadge
-              color="primary"
-              variant="subtle"
-              icon="i-lucide-sparkles"
-            >
-              Recipes from the collection
-            </UBadge>
-          </template>
-        </UDashboardNavbar>
+        <UDashboardNavbar :title="activeTitle" />
       </template>
 
       <template #body>
