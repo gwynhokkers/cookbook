@@ -1,34 +1,38 @@
 <template>
-  <UPage>
-    <UPageBody>
-      <UPageSection
-        title="Edit Recipe"
-        description="Update your recipe"
-        class="mx-auto w-full max-w-5xl"
-      >
-        <div v-if="pending">
-          <div class="text-center py-8">
-            <p>Loading recipe...</p>
-          </div>
-        </div>
-        <div v-else-if="error">
-          <UAlert
-            color="error"
-            title="Error"
-            :description="error.message || 'Failed to load recipe'"
+  <PageShell
+    eyebrow="Recipes"
+    title="Edit recipe"
+    description="Update your recipe."
+  >
+    <div>
+      <div v-if="pending">
+        <div class="py-8 text-center text-muted">
+          <UIcon
+            name="i-lucide-loader-circle"
+            class="size-6 animate-spin"
           />
+          <p class="mt-2">
+            Loading recipe…
+          </p>
         </div>
-        <RecipeForm
-          v-else-if="recipe"
-          :recipe="recipe"
-          :is-edit="true"
-          :submitting="submitting"
-          @submit="handleSubmit"
-          @cancel="handleCancel"
+      </div>
+      <div v-else-if="error">
+        <UAlert
+          color="error"
+          title="Error"
+          :description="error.message || 'Failed to load recipe'"
         />
-      </UPageSection>
-    </UPageBody>
-  </UPage>
+      </div>
+      <RecipeForm
+        v-else-if="recipe"
+        :recipe="recipe"
+        :is-edit="true"
+        :submitting="submitting"
+        @submit="handleSubmit"
+        @cancel="handleCancel"
+      />
+    </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">

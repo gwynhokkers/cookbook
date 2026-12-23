@@ -100,13 +100,12 @@ watch(
 </script>
 
 <template>
-  <UPage class="container mx-auto px-4 py-8">
-    <UPageHeader
-      title="Shopping List"
-      description="Select recipes for a day, then let Humphry organize aisle shopping totals."
-    />
-
-    <UPageBody>
+  <PageShell
+    eyebrow="Plan"
+    title="Shopping list"
+    description="Select recipes for a day, then let Humphry organise aisle shopping totals."
+  >
+    <div>
       <div class="space-y-8">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <UFormField
@@ -247,8 +246,8 @@ watch(
           />
         </section>
       </div>
-    </UPageBody>
-  </UPage>
+    </div>
+  </PageShell>
 </template>
 
 <style>

@@ -1,10 +1,18 @@
 <template>
-  <UPage class="container mx-auto py-8 px-4">
-    <UPageHeader :title="copy.title" :description="copy.description" />
-    <UPageBody>
-      <UButton to="/login">Sign in</UButton>
-    </UPageBody>
-  </UPage>
+  <PageShell
+    narrow
+    eyebrow="Invite"
+    :title="copy.title"
+    :description="copy.description"
+  >
+    <UButton
+      to="/login"
+      size="lg"
+      icon="i-lucide-log-in"
+    >
+      Sign in
+    </UButton>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
